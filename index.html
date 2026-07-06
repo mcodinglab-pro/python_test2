@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>엠코딩랩 | 코딩활용능력 1급 심화 모의고사</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Malgun Gothic', sans-serif; background: #f0f2f5; padding: 20px; line-height: 1.6; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .header { background: #4472C4; color: white; border-radius: 15px; padding: 25px; text-align: center; margin-bottom: 20px; }
+        .student-info { background: white; border-radius: 15px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .input-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .input-group input { flex: 1; min-width: 150px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+        .problem-card { background: white; border-radius: 15px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .problem-num { display: inline-block; background: #4472C4; color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; margin-bottom: 10px; }
+        .problem-text { font-weight: bold; margin-bottom: 15px; color: #333; }
+        .code-block { background: #2d2d2d; color: #f8f8f2; padding: 15px; border-radius: 8px; font-family: 'Consolas', monospace; font-size: 14px; margin-bottom: 15px; white-space: pre-wrap; }
+        .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .option-btn { background: #fff; border: 2px solid #e0e0e0; padding: 10px; border-radius: 8px; cursor: pointer; text-align: left; transition: 0.2s; }
+        .option-btn:hover { border-color: #4472C4; background: #f0f4ff; }
+        .option-btn.selected { background: #4472C4; color: white; border-color: #4472C4; }
+        .short-answer { width: 100%; padding: 12px; border: 2px solid #4472C4; border-radius: 8px; font-size: 16px; }
+        .submit-section { text-align: center; padding: 40px 0; }
+        .submit-btn { background: #4472C4; color: white; border: none; padding: 15px 60px; font-size: 18px; font-weight: bold; border-radius: 30px; cursor: pointer; }
+        .submit-btn:disabled { background: #ccc; }
+        .result-section { background: white; border-radius: 15px; padding: 30px; text-align: center; display: none; }
+        .timer { position: fixed; top: 20px; right: 20px; background: white; padding: 10px 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); font-weight: bold; color: #4472C4; z-index: 100; }
+    </style>
+</head>
+<body>
+    <div class="timer" id="timer">⏱️ 00:00</div>
+    <div class="container">
+        <div class="header">
+            <h1>코딩활용능력 1급 응용 모의고사</h1>
+            <p>MCODINGLAB | 제2세트 파이썬 심화 핵심 역량 평가 (60문항 대량 세트)</p>
+        </div>
+        <div class="student-info">
+            <div class="input-group">
+                <input type="text" id="studentName" placeholder="이름" required>
+                <input type="text" id="birthDate" placeholder="생년월일 (예: 120101)" maxlength="6">
+            </div>
+        </div>
+        <div id="quizContainer"></div>
+        <div class="submit-section">
+            <button class="submit-btn" id="submitBtn" onclick="submitQuiz()">제출하기</button>
+        </div>
+        <div class="result-section" id="resultSection">
+            <h2>제출 완료!</h2>
+            <div style="font-size: 48px; margin: 20px 0;" id="scoreDisplay">0점</div>
+            <p>데이터가 구글 시트로 성공적으로 전송되었습니다.<br>수고하셨습니다!</p>
+        </div>
+    </div>
+
+    <script>
+        // 새로운 Google Apps Script 웹앱 URL 적용 완료
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbygrJ_jWbfAPTgjmX1oK2LMmARQCJvTJIKFW4Zrq74eTqKM8Rwf-ARqg3W7cpcq8yUftA/exec';
+
+        const problems = [
+            // 1 ~ 10
+            { id: 1, q: "(연산자 우선순위와 결합 법칙)<br>다음 코드의 실행 결과로 옳은 것은?", code: "print(2 ** 3 ** 2)", type: "choice", opts: ["64", "512", "256", "4096"], ans: "2" },
+            { id: 2, q: "(논리 연산자의 단락 평가와 에러 회피)<br>다음 중 실행 시 <code>ZeroDivisionError</code>가 발생하는 코드는?", code: "", type: "choice", opts: ["print(False and (10 / 0 == 0))", "print(True or (10 / 0 == 0))", "print(False or (10 / 0 == 0))", "print(10 > 5 or (10 / 0 == 0))"], ans: "3" },
+            { id: 3, q: "(음수의 몫과 나머지 연산 구조)<br>파이썬의 내장 함수 <code>divmod()</code>를 활용한 다음 코드의 결과로 옳은 것은?", code: "print(divmod(-10, 3))", type: "choice", opts: ["(-3, -1)", "(-4, 2)", "(-3, 1)", "(-4, -2)"], ans: "2" },
+            { id: 4, q: "(실수 부동소수점과 오사오입 특성)<br>다음 코드의 실행 결과로 옳은 것은?", code: "print(round(1.5) == round(2.5), round(2.5) == round(3.5))", type: "choice", opts: ["True True", "False False", "True False", "False True"], ans: "3" },
+            { id: 5, q: "(식별자와 예약어)<br>다음 중 변수명으로 할당 시 <code>SyntaxError</code>가 발생하지 <strong>않는</strong> 것은?", code: "", type: "choice", opts: ["global = 10", "False = 0", "__init__ = 5", "1st_place = \"Gold\""], ans: "3" },
+            { id: 6, q: "(f-문자열과 포맷팅 표현식)<br>f-문자열 내부에서 연산을 수행하는 다음 코드의 결과로 옳은 것은?", code: "value = 10.1234\nprint(f\"{value * 2:.1f}\")", type: "choice", opts: ["20.24", "20.2", "20.3", "에러 발생"], ans: "2" },
+            { id: 7, q: "(슬라이싱의 역방향 스텝)<br>문자열의 역방향 슬라이싱에 대한 다음 코드의 실행 결과로 옳은 것은?", code: "text = \"ABCDEFG\"\nprint(text[5:2:-1])", type: "choice", opts: ["FED", "FEDC", "CDE", "CDEF"], ans: "1" },
+            { id: 8, q: "(문자열 탐색 메서드의 에러 처리 차이)<br>다음 중 찾고자 하는 문자가 없을 때 프로그램이 강제 종료(ValueError)되는 코드는?", code: "", type: "choice", opts: ["\"python\".find(\"z\")", "\"python\".count(\"z\")", "\"python\".index(\"z\")", "\"python\".split(\"z\")"], ans: "3" },
+            { id: 9, q: "(객체의 가변성 - Mutability)<br>다음 중 요소의 값을 변경하려 할 때 <code>TypeError</code>가 발생하지 <strong>않는</strong> 코드는?", code: "", type: "choice", opts: ["word = \"Hello\"; word[0] = \"J\"", "tup = (1, 2, 3); tup[1] = 5", "items = ([1, 2], 3); items[0].append(3)", "num = 10; num[0] = 2"], ans: "3" },
+            { id: 10, q: "(range 객체의 특성)<br>다음 코드의 실행 결과로 출력되는 객체의 자료형(Type)으로 옳은 것은?", code: "r = range(10)\nprint(type(r[2:5]))", type: "choice", opts: ["<class 'list'>", "<class 'tuple'>", "<class 'range'>", "<class 'generator'>"], ans: "3" },
+            
+            // 11 ~ 20
+            { id: 11, q: "(for-else 구조의 동작 원리)<br>반복문이 비어있는 리스트를 순회할 때의 결과로 옳은 것은?", code: "for i in []:\n    print(\"Loop\")\n    break\nelse:\n    print(\"Else\")", type: "choice", opts: ["Loop", "Else", "아무것도 출력되지 않는다.", "에러 발생"], ans: "2" },
+            { id: 12, q: "(중첩 반복문과 제어문의 범위)<br>다음 코드의 실행 결과로 출력되는 <code>cnt</code>의 최종 값은?", code: "cnt = 0\nfor i in range(2):\n    for j in range(2):\n        if j == 1:\n            break\n        cnt += 1\nprint(cnt)", type: "choice", opts: ["2", "4", "1", "0"], ans: "1" },
+            { id: 13, q: "(while 반복문의 조건 평가 시점)<br>다음 코드의 실행 결과로 옳은 것은?", code: "n = 0\nwhile n < 3:\n    n += 1\n    print(n, end=\" \")", type: "choice", opts: ["0 1 2", "1 2 3", "0 1 2 3", "1 2"], ans: "2" },
+            { id: 14, q: "(컬렉션과 문자열의 Truthy/Falsy 판단)<br>다음 코드의 실행 결과로 옳은 것은?", code: "print(bool([False]), bool(\"False\"), bool(\"\"))", type: "choice", opts: ["False False False", "True True False", "False True False", "True False True"], ans: "2" },
+            { id: 15, q: "(메서드의 반환값 - Return Value)<br>가변 객체를 조작하는 메서드의 반환값을 묻는 다음 코드의 결과는?", code: "a = [1, 2]\nb = a.append(3)\nprint(b)", type: "choice", opts: ["[1, 2, 3]", "[1, 2]", "3", "None"], ans: "4" },
+            { id: 16, q: "(인덱싱과 슬라이싱의 예외 처리 차이)<br>다음 중 <code>IndexError</code>가 발생하는 코드는?", code: "", type: "choice", opts: ["lst = [1, 2]; print(lst[2:])", "lst = [1, 2]; print(lst[5:10])", "lst = [1, 2]; print(lst[-3])", "lst = [1, 2]; print(lst[:-5])"], ans: "3" },
+            { id: 17, q: "(요소 삭제 메서드의 차이)<br>리스트 요소 제거에 관한 다음 설명 중 <strong>틀린</strong> 것은?", code: "", type: "choice", opts: ["pop()은 인덱스를 기준으로 삭제하며 삭제된 값을 반환한다.", "remove()는 값을 기준으로 삭제하며 첫 번째로 일치하는 값만 지운다.", "clear()는 리스트의 모든 요소를 지우고 빈 리스트로 만든다.", "del lst[0]은 값을 반환하며 리스트에서 요소를 삭제한다."], ans: "4" },
+            { id: 18, q: "(단일 요소 튜플의 생성)<br>다음 중 타입이 <code>&lt;class 'tuple'&gt;</code>인 객체를 생성하는 코드는?", code: "", type: "choice", opts: ["t = (5)", "t = 5,", "t = tuple(5)", "t = [5]"], ans: "2" },
+            { id: 19, q: "(딕셔너리의 get 메서드와 기본값)<br>다음 코드의 실행 결과로 옳은 것은?", code: "d = {\"a\": 1}\nval = d.get(\"b\", []).append(2)\nprint(d)", type: "choice", opts: ["{'a': 1, 'b': [2]}", "{'a': 1, 'b': []}", "{'a': 1}", "에러 발생"], ans: "3" },
+            { id: 20, q: "(불리언과 정수의 상호 운용성 및 Set 중복 처리)<br>파이썬에서 <code>True</code>는 1로, <code>False</code>는 0으로 취급된다. 다음 코드의 결과는?", code: "s = {True, 1, 1.0, \"1\"}\nprint(len(s))", type: "choice", opts: ["1", "2", "3", "4"], ans: "2" },
+
+            // 21 ~ 30
+            { id: 21, q: "(조건부 표현식이 포함된 리스트 컴프리헨션)<br>다음 중 구문 오류(SyntaxError)가 발생하는 코드는?", code: "", type: "choice", opts: ["[x for x in range(5) if x > 2]", "[x if x > 2 else 0 for x in range(5)]", "[x for x in range(5) if x > 2 else 0]", "[x * 2 for x in range(5) if x == 1]"], ans: "3" },
+            { id: 22, q: "(가변 객체를 기본 매개변수로 사용할 때의 함정)<br>다음 코드의 실행 결과로 옳은 것은?", code: "def add_item(val, lst=[]):\n    lst.append(val)\n    return lst\nadd_item(1)\nprint(add_item(2))", type: "choice", opts: ["[2]", "[1, 2]", "[[1], [2]]", "에러 발생"], ans: "2" },
+            { id: 23, q: "(스코프와 UnboundLocalError)<br>전역 변수와 지역 변수의 이름이 같을 때의 동작을 묻는 코드의 결과는?", code: "x = 10\ndef modify():\n    x = x + 5\n    print(x)\nmodify()", type: "choice", opts: ["15", "10", "None", "UnboundLocalError 발생"], ans: "4" },
+            { id: 24, q: "(음수 내림과 버림의 차이)<br><code>math</code> 모듈의 함수를 사용한 다음 코드의 실행 결과로 옳은 것은?", code: "import math\nprint(math.floor(-2.1), math.trunc(-2.1))", type: "choice", opts: ["-3 -2", "-2 -2", "-3 -3", "-2 -3"], ans: "1" },
+            { id: 25, q: "(datetime 모듈의 불변성)<br>날짜 객체의 수정에 관한 다음 코드의 실행 결과로 옳은 것은?", code: "from datetime import datetime\nd = datetime(2026, 1, 1)\nd.replace(year=2027)\nprint(d.year)", type: "choice", opts: ["2026", "2027", "None", "에러 발생"], ans: "1" },
+            { id: 26, q: "(거북이 그래픽스의 각도 누적 연산)<br>거북이 모듈에서 상대적 각도 회전을 연속으로 수행했을 때의 절대 각도(heading)는?<br><em>(단, <code>heading()</code> 메서드는 최종 각도를 0 이상 360 미만의 양수 값으로 정규화하여 반환한다.)</em>", code: "import turtle\nt = turtle.Turtle()\nt.setheading(90)\nt.right(180)\nt.left(45)\nprint(t.heading())", type: "choice", opts: ["315.0", "-45.0", "225.0", "135.0"], ans: "1" },
+            { id: 27, q: "(길이가 다른 시퀀스의 zip 결합)<br>다음 코드의 실행 결과로 옳은 것은?", code: "a = [1, 2, 3]\nb = [\"X\", \"Y\"]\nprint(list(zip(a, b)))", type: "choice", opts: ["[(1, 'X'), (2, 'Y'), (3, None)]", "[(1, 'X'), (2, 'Y')]", "ValueError 에러 발생", "[(1, 'X'), (2, 'Y'), (3, '')]"], ans: "2" },
+            { id: 28, q: "(재귀 함수의 베이스 케이스 누락)<br>다음 재귀 함수가 실행될 때 나타나는 현상으로 가장 알맞은 것은?", code: "def count_down(n):\n    print(n)\n    return count_down(n - 1)\ncount_down(3)", type: "choice", opts: ["3, 2, 1, 0 출력 후 정상 종료", "무한 루프에 빠져 아무것도 출력하지 않음", "3, 2, 1 ... 음수까지 계속 출력되다 RecursionError 발생", "TypeError 발생"], ans: "3" },
+            { id: 29, q: "(리스트의 count 메서드와 깊은 탐색)<br>다음 리스트에서 요소 1의 개수를 셀 때의 결과값은?", code: "items = [1, 2, [1, 1], 1]\nprint(items.count(1))", type: "choice", opts: ["2", "3", "4", "1"], ans: "1" },
+            { id: 30, q: "(진법 변환 시 문자열의 접두사 처리)<br>다음 코드의 실행 결과로 옳은 것은?", code: "print(int(\"0b10\", 2))", type: "choice", opts: ["2", "10", "0", "ValueError 발생"], ans: "1" },
+
+            // 31 ~ 40
+            { id: 31, q: "(문자열 split()의 연속된 구분자 처리)<br>구분자가 연속으로 있을 때 <code>split()</code>의 동작을 묻는 코드의 결과는?", code: "s = \"A,,B\"\nprint(s.split(\",\"))", type: "choice", opts: ["['A', 'B']", "['A', '', 'B']", "['A', ',', 'B']", "['A,,B']"], ans: "2" },
+            { id: 32, q: "(리스트 insert 메서드의 인덱스 범위 초과)<br>리스트의 길이보다 훨씬 큰 인덱스에 요소를 삽입하려 할 때의 결과는?", code: "lst = [1, 2]\nlst.insert(100, 3)\nprint(lst)", type: "choice", opts: ["IndexError 에러 발생", "[1, 2, 3]", "[3, 1, 2]", "빈 요소들로 채워지고 마지막에 3이 들어감"], ans: "2" },
+            { id: 33, q: "(딕셔너리 순회 시 기본 할당 값)<br>딕셔너리를 <code>for</code> 문으로 직접 순회할 때 반환되는 요소는?", code: "d = {\"a\": 10, \"b\": 20}\nresult = [x for x in d]\nprint(result)", type: "choice", opts: ["[10, 20]", "[('a', 10), ('b', 20)]", "['a', 'b']", "에러 발생"], ans: "3" },
+            { id: 34, q: "(위치 인자와 키워드 인자의 혼용 규칙)<br>다음 중 함수 호출 시 <code>SyntaxError</code>가 발생하는 코드는?", code: "def func(a, b, c): pass", type: "choice", opts: ["func(1, b=2, c=3)", "func(a=1, b=2, c=3)", "func(1, 2, c=3)", "func(a=1, 2, 3)"], ans: "4" },
+            { id: 35, q: "(세트의 대칭 차집합 연산자)<br>두 세트의 합집합에서 교집합을 제외한 요소들만 추출하는 코드는?", code: "s1 = {1, 2, 3}\ns2 = {3, 4, 5}", type: "choice", opts: ["s1 ^ s2", "s1 & s2", "s1 - s2", "s1 | s2"], ans: "1" },
+            { id: 36, q: "(sorted() 함수의 범용성)<br>리스트가 아닌 문자열에 내장 함수 <code>sorted()</code>를 적용했을 때의 반환 자료형은?", code: "result = sorted(\"cba\")\nprint(type(result))", type: "choice", opts: ["<class 'str'>", "<class 'list'>", "<class 'tuple'>", "<class 'NoneType'>"], ans: "2" },
+            { id: 37, q: "(논리 연산자의 단락 평가 심화)<br>다음 코드의 최종 출력 값을 정수 숫자로 작성하시오.", code: "result = 0 or 5 and 10\nprint(result)", type: "short", ans: "10" },
+            { id: 38, q: "(튜플 언패킹과 다중 할당의 평가 순서)<br>할당 연산자 <code>=</code>의 우변이 모두 먼저 평가되는 특성을 묻는 코드의 결과는?", code: "a = 1\nb = 2\na, b = b, a + b\nprint(a, b)", type: "choice", opts: ["2 3", "2 4", "1 3", "에러 발생"], ans: "1" },
+            { id: 39, q: "(문자열 메서드 체이닝과 불변성)<br>메서드를 연속해서 호출할 때, 값을 다시 변수에 담지 않은 다음 코드의 결과는?", code: "s = \"  hello  \"\ns.strip().upper()\nprint(s)", type: "choice", opts: ["\"HELLO\"", "\"hello\"", "\"  HELLO  \"", "\"  hello  \""], ans: "4" },
+            { id: 40, q: "(sum 함수와 2차원 리스트 평탄화)<br><code>sum()</code> 함수의 시작값(start) 매개변수를 활용한 리스트 합치기 결과는?", code: "matrix = [[1], [2], [3]]\nprint(sum(matrix, []))", type: "choice", opts: ["[1, 2, 3]", "6", "TypeError 발생", "[[1], [2], [3]]"], ans: "1" },
+
+            // 41 ~ 50
+            { id: 41, q: "(2차원 리스트 복사와 참조 공유의 맹점)<br>다음 중 내부 리스트의 주소를 공유하여 의도치 않은 값 변경이 일어나는 코드는?", code: "", type: "choice", opts: ["matrix = [[0, 0] for _ in range(3)]", "matrix = [[0, 0]] * 3", "matrix = [[0] * 2 for _ in range(3)]", "matrix = [] 후 반복문으로 append([0, 0])"], ans: "2" },
+            { id: 42, q: "(부동소수점 오차 - Floating Point Inaccuracy)<br>파이썬 내부의 이진 소수 표현 방식에 따른 다음 코드의 결과는?", code: "print(0.1 + 0.2 == 0.3)", type: "choice", opts: ["True", "False", "0.3", "SyntaxError 발생"], ans: "2" },
+            { id: 43, q: "(반복문 중 리스트 조작의 위험성)<br>반복문이 진행되는 동안 원본 리스트의 요소를 삭제할 때 발생하는 현상은?", code: "lst = [1, 2, 3, 4]\nfor x in lst:\n    if x == 2:\n        lst.remove(x)\nprint(lst)", type: "choice", opts: ["[1, 3, 4]", "[1, 4]", "[1, 2, 3, 4]", "IndexError 발생"], ans: "1" },
+            { id: 44, q: "(루프 제어문과 else의 결합 심화)<br>다음 코드의 실행 결과로 옳은 것은?", code: "for i in range(3):\n    continue\nelse:\n    print(\"A\")", type: "choice", opts: ["아무것도 출력되지 않는다.", "A A A", "A", "에러 발생"], ans: "3" },
+            { id: 45, q: "(연속 비교 연산자의 실제 평가 구조)<br><code>1 &lt; x &lt; 3</code>과 같은 연속 비교 연산자가 실제로 파이썬에서 어떻게 평가되는지 정확히 나타낸 코드는?", code: "", type: "choice", opts: ["(1 &lt; x) or (x &lt; 3)", "(1 &lt; x) and (x &lt; 3)", "bool(1 &lt; x) &lt; 3", "1 &lt; (x &lt; 3)"], ans: "2" },
+            { id: 46, q: "(문자열 내부 검사 메서드의 공백 처리)<br>문자열에 공백이 포함되어 있을 때 <code>isalpha()</code>와 <code>isalnum()</code>의 평가 결과는?", code: "text = \"Python 3\"\nprint(text.isalnum())", type: "choice", opts: ["True", "False", "None", "TypeError 발생"], ans: "2" },
+            { id: 47, q: "(리스트 산술 연산의 특이점)<br>리스트에 0을 곱했을 때의 결과값은?", code: "print([1, 2, 3] * 0)", type: "choice", opts: ["[0, 0, 0]", "[]", "0", "TypeError 발생"], ans: "2" },
+            { id: 48, q: "(로컬 스코프에서 전역 변수 읽기와 쓰기)<br>다음 중 <code>UnboundLocalError</code>가 발생하는 코드를 고르시오.", code: "", type: "choice", opts: ["x = 1; def f(): print(x); f()", "x = 1; def f(): global x; x = 2; f()", "x = 1; def f(): x = 2; print(x); f()", "x = 1; def f(): print(x); x = 2; f()"], ans: "4" },
+            { id: 49, q: "(max() 함수와 key 매개변수)<br>문자열의 알파벳 순서가 아닌, 길이를 기준으로 최댓값을 찾는 코드는?", code: "words = [\"apple\", \"banana\", \"kiwi\"]\nprint(max(words, key=len))", type: "choice", opts: ["apple", "banana", "kiwi", "에러 발생"], ans: "2" },
+            { id: 50, q: "(딕셔너리의 키 제약 조건)<br>다음 중 딕셔너리의 키(Key)로 사용할 수 <strong>없는</strong> 자료형은?", code: "", type: "choice", opts: ["int", "tuple", "str", "list"], ans: "4" },
+
+            // 51 ~ 60
+            { id: 51, q: "(pow 내장 함수의 3번째 매개변수)<br><code>pow(base, exp, mod)</code>는 <code>(base ** exp) % mod</code>와 동일한 역할을 한다. 이 연산이 단순 조합보다 더 빠른 이유는?", code: "", type: "choice", opts: ["메모이제이션을 사용하기 때문에", "부동소수점 오차를 없애주기 때문에", "거듭제곱을 모두 계산하지 않고 모듈러 연산을 분배하여 수행하므로(모듈러 거듭제곱)", "C언어의 포인터를 직접 참조하기 때문에"], ans: "3" },
+            { id: 52, q: "(2차원 리스트의 음수 인덱싱)<br>다음 코드의 실행 결과로 추출되는 숫자는?", code: "matrix = [[1, 2], [3, 4], [5, 6]]\nprint(matrix[-1][-2])", type: "choice", opts: ["4", "5", "6", "IndexError 발생"], ans: "2" },
+            { id: 53, q: "(날짜 객체간의 뺄셈 연산 결과)<br>두 <code>datetime</code> 객체를 빼기 연산(-) 했을 때 반환되는 객체의 타입은?", code: "", type: "choice", opts: ["<class 'int'>", "<class 'datetime.timedelta'>", "<class 'datetime.date'>", "<class 'float'>"], ans: "2" },
+            { id: 54, q: "(딕셔너리 언패킹을 활용한 포맷팅)<br><code>**</code> 연산자를 이용해 딕셔너리를 키워드 인자로 풀어서 전달하는 코드의 결과는?", code: "info = {\"name\": \"Kim\", \"age\": 20}\nprint(\"{name} is {age}\".format(**info))", type: "choice", opts: ["{name} is {age}", "Kim is 20", "KeyError 발생", "{\"name\": \"Kim\", \"age\": 20}"], ans: "2" },
+            { id: 55, q: "(조건식 평가 순서와 반환값)<br>파이썬의 <code>or</code> 연산자는 참인 값을 찾는 순간 해당 객체를 그대로 반환한다. 다음 코드의 출력값은?", code: "print([] or \"Hello\" or 0)", type: "choice", opts: ["True", "False", "Hello", "[]"], ans: "3" },
+            { id: 56, q: "(객체의 동일성(is)과 가변/불변 객체의 메모리 할당 차이)<br>다음은 리스트 객체와 소규모 정수 객체의 메모리 할당 방식을 비교하는 코드이다. 실행 결과로 옳은 것은?", code: "list_a = [1, 2]\nlist_b = [1, 2]\nnum_a = 10\nnum_b = 10\nprint(list_a is list_b, num_a is num_b)", type: "choice", opts: ["False True", "True True", "False False", "True False"], ans: "1" },
+            { id: 57, q: "(비트 연산자 배타적 논리합 XOR)<br>비트 단위 XOR 연산(<code>^</code>)은 두 비트가 서로 다를 때만 1을 반환한다. 다음의 결과는?", code: "print(5 ^ 3)  # 5는 101, 3은 011", type: "choice", opts: ["2", "6", "8", "1"], ans: "2" },
+            { id: 58, q: "(제너레이터 표현식과 sum)<br>리스트를 만들지 않고 괄호를 생략하여 제너레이터로 값을 넘겨 메모리를 절약하는 방식의 코드는?", code: "print(sum(x*x for x in range(4)))", type: "short", ans: "14" },
+            { id: 59, q: "(딕셔너리의 zip 생성과 길이 초과)<br>키 리스트와 값 리스트의 길이가 다를 때 <code>zip()</code>으로 딕셔너리를 생성하면 어떻게 되는가?", code: "keys = [\"a\", \"b\"]\nvals = [1, 2, 3]\nprint(dict(zip(keys, vals)))", type: "choice", opts: ["{'a': 1, 'b': 2}", "{'a': 1, 'b': 2, None: 3}", "ValueError 발생", "IndexError 발생"], ans: "1" },
+            { id: 60, q: "(문자열 슬라이싱 심화 응용)<br>다음 코드에서 <code>Programming</code>이라는 문자열을 슬라이싱하여 추출되는 최종 문자열을 작성하시오.", code: "word = \"Programming\"\nprint(word[::-1][2:5])", type: "short", ans: "imm" }
+        ];
+
+        let userAnswers = {};
+        let startTime = Date.now();
+
+        function renderQuiz() {
+            const container = document.getElementById('quizContainer');
+            problems.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'problem-card';
+                let html = `<div class="problem-num">문제 ${p.id}</div><div class="problem-text">${p.q}</div>`;
+                if(p.code) html += `<div class="code-block">${p.code}</div>`;
+                
+                if(p.type === 'choice') {
+                    html += `<div class="options">`;
+                    p.opts.forEach((opt, idx) => {
+                        // escape < and > in options for correct HTML rendering
+                        const escapedOpt = opt.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                        html += `<button class="option-btn" id="p${p.id}_o${idx+1}" onclick="selectOption(${p.id}, ${idx+1})">${idx+1}. ${escapedOpt}</button>`;
+                    });
+                    html += `</div>`;
+                } else {
+                    html += `<input type="text" class="short-answer" id="p${p.id}_ans" placeholder="정답을 입력하세요" oninput="saveShort(${p.id}, this.value)">`;
+                }
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
+        }
+
+        function selectOption(probId, optIdx) {
+            problems[probId-1].opts.forEach((_, i) => {
+                document.getElementById(`p${probId}_o${i+1}`).classList.remove('selected');
+            });
+            document.getElementById(`p${probId}_o${optIdx}`).classList.add('selected');
+            userAnswers[probId] = String(optIdx);
+        }
+
+        function saveShort(probId, val) {
+            userAnswers[probId] = val.trim();
+        }
+
+        async function submitQuiz() {
+            const name = document.getElementById('studentName').value;
+            const birth = document.getElementById('birthDate').value;
+            if(!name || !birth) return alert("이름과 생년월일을 입력해 주세요.");
+
+            let correct = 0;
+            let details = [];
+            problems.forEach(p => {
+                const isCorrect = userAnswers[p.id] === p.ans;
+                if(isCorrect) correct++;
+                details.push({ id: p.id, isCorrect: isCorrect });
+            });
+
+            const score = Math.round((correct / problems.length) * 100);
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const timeStr = `${Math.floor(elapsed/60)}분 ${elapsed%60}초`;
+
+            const result = {
+                timestamp: new Date().toLocaleString('ko-KR'),
+                name: name,
+                birthDate: birth,
+                score: score,
+                time: timeStr,
+                details: details
+            };
+
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('submitBtn').textContent = "전송 중...";
+
+            try {
+                await fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(result) });
+            } catch(e) { console.error(e); }
+
+            document.getElementById('scoreDisplay').textContent = score + "점";
+            document.getElementById('quizContainer').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        setInterval(() => {
+            const sec = Math.floor((Date.now() - startTime) / 1000);
+            document.getElementById('timer').textContent = `⏱️ ${Math.floor(sec/60).toString().padStart(2,'0')}:${(sec%60).toString().padStart(2,'0')}`;
+        }, 1000);
+
+        renderQuiz();
+    </script>
+</body>
+</html>
